@@ -48,7 +48,7 @@ The goal of this series is to explore how modern AI capabilities can be designed
 | 07 — Part 5 | Agentic AI — Human-in-the-Loop | Completed |
 | 07 — Part 6 | Agentic AI — Multi-Agent Team | Completed |
 | 08 | Mobile AI Architecture — [Offline-First AI Assistant](experiment-08/README.md) | Completed |
-| 09 | Production AI | Planned |
+| 09 | Production AI Engineering — [Production-Ready AI Assistant](experiment-09/README.md) | Completed |
 
 
 ## About
