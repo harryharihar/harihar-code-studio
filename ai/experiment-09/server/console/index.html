@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control Room · HCS Assistant</title>
+<link rel="icon" href="/console/logo.png">
+<style>
+:root{--bg:#080A12;--card:rgba(255,255,255,.05);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.09);--ink:#F6F2EA;--sub:#A2A7B8;--faint:#636A80;
+--brand:#FF7A3D;--brandL:#FFB27F;--brandS:rgba(255,122,61,.16);--green:#3DDC97;--greenS:rgba(61,220,151,.14);--red:#FF5C6C;--redS:rgba(255,92,108,.16);--orange:#FFB23F;--orangeS:rgba(255,178,63,.16);--violet:#8B7CFF;--blue:#5B9DFF}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(900px 500px at 0% -10%,rgba(255,122,61,.18),transparent 60%),radial-gradient(800px 600px at 110% 110%,rgba(123,108,255,.14),transparent 60%),var(--bg);
+  color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Avenir Next",Inter,sans-serif;min-height:100vh}
+.mono{font-family:"SF Mono",Menlo,monospace}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:14px;padding:14px 22px;background:rgba(8,10,18,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+header img{width:38px;height:38px;border-radius:50%}
+header h1{font-size:18px;font-weight:800;letter-spacing:-.2px}
+header .by{font-size:12px;color:var(--sub)}
+.env{font:700 11px/1 "SF Mono",Menlo,monospace;letter-spacing:.14em;padding:6px 10px;border-radius:8px;background:var(--redS);color:var(--red);border:1px solid rgba(255,92,108,.35)}
+.env.staging{background:var(--orangeS);color:var(--orange);border-color:rgba(255,178,63,.35)}
+.health{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--sub)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green)}
+.dot.bad{background:var(--red);box-shadow:0 0 10px var(--red)}
+.sp{flex:1}
+button{font:inherit;color:var(--ink);background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 12px;cursor:pointer;font-weight:650}
+button:hover{border-color:rgba(255,255,255,.25)}
+button.pri{background:linear-gradient(135deg,#FF9A4D,#F2552E);border:none}
+button.ghost{background:transparent}
+button:disabled{opacity:.4;cursor:default}
+main{padding:18px 22px 40px;display:grid;gap:16px;grid-template-columns:repeat(12,1fr)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;min-width:0}
+.card h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--sub);font-weight:750;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.card h2 .n{color:var(--faint);font-weight:600;letter-spacing:.05em;text-transform:none}
+.span3{grid-column:span 3}.span4{grid-column:span 4}.span5{grid-column:span 5}.span6{grid-column:span 6}.span7{grid-column:span 7}.span8{grid-column:span 8}.span12{grid-column:span 12}
+@media(max-width:1100px){.span3,.span4,.span5,.span6,.span7,.span8{grid-column:span 12}}
+.tiles{grid-column:span 12;display:grid;grid-template-columns:repeat(8,1fr);gap:12px}
+@media(max-width:1100px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px}
+.tile .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--sub);font-weight:700}
+.tile .v{font-size:28px;font-weight:800;letter-spacing:-.5px;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:12px;color:var(--faint);margin-top:2px}
+.tile.red{border-color:rgba(255,92,108,.5);box-shadow:0 0 30px -10px var(--red)} .tile.red .v{color:var(--red)}
+.tile.green .v{color:var(--green)} .tile.orange .v{color:var(--orange)}
+svg{display:block;width:100%}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;margin-bottom:8px;background:var(--redS);border:1px solid rgba(255,92,108,.35);animation:pulse 1.6s ease-in-out infinite}
+.alert.orange{background:var(--orangeS);border-color:rgba(255,178,63,.35);animation:none}
+.alert b{display:block}.alert span{font-size:12.5px;color:var(--sub)}
+@keyframes pulse{50%{box-shadow:0 0 24px -6px var(--red)}}
+.quiet{color:var(--faint);font-size:13px;padding:6px 0}
+.log{font-size:12px;color:var(--sub);display:flex;gap:8px;padding:3px 0}
+.log .t{color:var(--faint);width:64px}
+.prov{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pc{border-radius:14px;padding:12px;background:var(--card2);border:1px solid var(--line)}
+.pc .name{font-weight:800;font-size:15px;text-transform:capitalize}
+.pc .model{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.state{display:inline-flex;align-items:center;gap:6px;margin-top:8px;font:700 11.5px/1 "SF Mono",Menlo,monospace;padding:5px 8px;border-radius:7px;background:var(--greenS);color:var(--green)}
+.state.open{background:var(--redS);color:var(--red)} .state.half-open{background:var(--orangeS);color:var(--orange)}
+.gauge{height:10px;border-radius:5px;background:var(--card2);overflow:hidden;margin:6px 0}
+.gauge i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--orange));border-radius:5px;transition:width .4s}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.drill{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}
+.drill:first-child{border-top:none}
+.drill .l b{display:block;font-size:14px}.drill .l span{font-size:12px;color:var(--faint)}
+.sw{position:relative;width:44px;height:26px;border-radius:13px;background:var(--card2);border:1px solid var(--line);cursor:pointer;transition:.2s;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--sub);transition:.2s}
+.sw.on{background:var(--green);border-color:var(--green)} .sw.on::after{left:21px;background:#fff}
+.sw.danger.on{background:var(--red);border-color:var(--red)}
+.traces{max-height:410px;overflow:auto}
+.tr{display:grid;grid-template-columns:70px 88px 44px 1fr 70px;gap:8px;align-items:center;padding:7px 8px;border-radius:10px;cursor:pointer;font-size:12.5px}
+.tr:hover,.tr.sel{background:var(--card2)}
+.chip{font:700 10.5px/1 "SF Mono",Menlo,monospace;padding:4px 6px;border-radius:6px;text-align:center;letter-spacing:.04em;text-transform:uppercase}
+.c-ok{background:var(--greenS);color:var(--green)} .c-cached{background:rgba(91,157,255,.16);color:var(--blue)} .c-blocked{background:rgba(139,124,255,.18);color:var(--violet)}
+.c-fallback{background:var(--orangeS);color:var(--orange)} .c-failed{background:var(--redS);color:var(--red)} .c-stopped{background:var(--card2);color:var(--sub)}
+.wf{display:grid;grid-template-columns:150px 1fr 64px;gap:8px;align-items:center;font-size:12.5px;padding:4px 0}
+.wf .bar{position:relative;height:14px;background:rgba(255,255,255,.03);border-radius:4px}
+.wf .bar i{position:absolute;top:0;bottom:0;border-radius:4px;min-width:3px}
+.wf .note{grid-column:2/4;font-size:11.5px;color:var(--faint);margin-top:-3px}
+.i-ok{background:var(--green)} .i-fail{background:var(--red)} .i-skip{background:var(--faint)} .i-hit{background:var(--blue)}
+.seg{display:inline-flex;background:var(--card2);border-radius:11px;padding:3px;border:1px solid var(--line)}
+.seg button{background:transparent;border:none;padding:6px 12px;border-radius:8px}
+.seg button.on{background:linear-gradient(135deg,#FF9A4D,#F2552E)}
+.f{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.f:first-of-type{border-top:none}
+.f label{font-weight:650}.f small{display:block;color:var(--faint);font-weight:500;font-size:12px}
+input[type=range]{accent-color:var(--brand);width:160px}
+input[type=text],input[type=number],select{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:7px 9px;font:inherit}
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.sc{border-radius:14px;padding:12px;background:var(--card2);border:1px solid var(--line)}
+.sc.pass{border-color:rgba(61,220,151,.5)} .sc.fail{border-color:rgba(255,92,108,.55);box-shadow:0 0 30px -12px var(--red)}
+.sc .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}
+.sc.pass .big{color:var(--green)} .sc.fail .big{color:var(--red)}
+.sc .lbl{font-size:12px;color:var(--sub)}
+.stamp{display:inline-block;margin-top:6px;font:800 11px/1 "SF Mono",Menlo,monospace;color:var(--red);border:2px solid var(--red);padding:4px 6px;border-radius:6px;transform:rotate(-3deg)}
+.q{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.q .why{color:var(--faint);font-size:12px}.q .bad{color:var(--red);font-size:12px}
+.fb{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.fb .meta{font-size:11.5px;color:var(--faint)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--red);color:#fff;font-weight:700;padding:12px 18px;border-radius:14px;box-shadow:0 20px 40px rgba(0,0,0,.5);display:none;z-index:20;max-width:80vw}
+.toast.ok{background:#1f8f61}
+.gate{position:fixed;inset:0;background:rgba(8,10,18,.92);display:none;align-items:center;justify-content:center;z-index:30}
+.gate .box{width:360px;padding:26px;border-radius:20px;background:#11141F;border:1px solid var(--line);text-align:center}
+.gate img{width:64px;border-radius:50%;margin-bottom:10px}
+.gate input{width:100%;margin:14px 0 10px}
+body.spot main>*{display:none}body.spot main>.on{display:block;grid-column:span 12}body.spot main>.tiles.on{display:grid}body.spot{font-size:16px}
+.legend{display:flex;gap:12px;font-size:11.5px;color:var(--faint);margin-top:6px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><div class="box"><img src="/console/logo.png" alt=""><h2 style="font-size:20px">Control Room</h2><p style="color:var(--sub);font-size:13px;margin-top:4px">Only the team can open this. Enter the admin key from the server's .env.</p><input id="key" type="text" placeholder="Admin key" autocomplete="off"><button class="pri" style="width:100%" onclick="saveKey()">Open</button></div></div>
+
+<header>
+  <img src="/console/logo.png" alt="">
+  <div><h1>Control Room</h1><div class="by">HCS Assistant · Harihar Code Studio</div></div>
+  <span class="env" id="env">PRODUCTION</span>
+  <span class="health"><span class="dot" id="hdot"></span><span id="htext">connecting…</span></span>
+  <div class="sp"></div>
+  <span class="mono" style="color:var(--faint);font-size:12px" id="models"></span>
+  <button class="ghost" onclick="resetDemo()" title="Switch drills off, close breakers, clear traces">↺ Reset demo</button>
+</header>
+
+<main>
+  <section class="tiles" id="tiles" data-p="p-tiles"></section>
+
+  <section class="card span8" id="p-traffic"><h2>Traffic <span class="n">· answers per minute, last 15 min</span></h2><div id="chart"></div>
+    <div class="legend"><span><i style="background:var(--brand)"></i>answers</span><span><i style="background:var(--red)"></i>failed</span></div></section>
+  <section class="card span4" id="p-alerts"><h2>Alerts</h2><div id="alerts"></div><div id="alog" style="margin-top:8px"></div></section>
+
+  <section class="card span5" id="p-providers"><h2>Providers · fallback ladder</h2><div class="prov" id="prov"></div>
+    <div style="margin-top:14px"><div class="row" style="justify-content:space-between"><b>Provider queue</b><span class="mono" id="qtext" style="color:var(--sub);font-size:12px"></span></div><div class="gauge"><i id="qbar"></i></div></div>
+    <h2 style="margin-top:16px">Launch-night drills</h2>
+    <div id="drills"></div></section>
+
+  <section class="card span7" id="p-traces"><h2>Live traces <span class="n">· click one to see every stop</span></h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><div class="traces" id="traces"></div><div id="wf"><div class="quiet">Select a trace.</div></div></div></section>
+
+  <section class="card span5" id="p-config"><h2>Remote config <span class="n">· no app update needed</span></h2><div id="cfg"></div></section>
+
+  <section class="card span7" id="p-evals"><h2>Evals · the AI's exam <span class="n">· a version goes live only with a full pass</span></h2>
+    <div class="score" id="score"></div><div id="qs"></div></section>
+
+  <section class="card span7" id="p-feedback"><h2>User feedback <span class="n">· 👎 can join the golden set</span></h2><div id="fb"></div></section>
+  <section class="card span5" id="p-load"><h2>Load test <span class="n">· pretend users, same pipeline</span></h2>
+    <div class="row"><button class="pri" onclick="loadTest(50)">50 users</button><button onclick="loadTest(200)">200 users</button></div>
+    <div id="load" style="margin-top:12px"></div>
+    <h2 style="margin-top:16px">Privacy</h2><div class="quiet" id="privacy"></div></section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+let KEY = localStorage.getItem("hcs-admin-key") || "";
+const fromLink = new URLSearchParams(location.hash.slice(1)).get("key"); // /console#key=... opens straight in (handy for recording)
+const spot = new URLSearchParams(location.hash.slice(1)).get("focus"); // /console#key=...&focus=evals,providers: show only those panels (for recording)
+if (spot) { document.body.classList.add("spot"); for (const f of spot.split(",")) (document.getElementById("p-" + f) || document.querySelector(`[data-p="p-${f}"]`))?.classList.add("on"); }
+if (fromLink) { KEY = fromLink; localStorage.setItem("hcs-admin-key", KEY); if (!spot) history.replaceState(null, "", "/console"); }
+let data = null, selected = null, evalPick = null;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmtMs = (ms) => ms == null ? "–" : ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : ms + " ms";
+const inr = (v) => v == null ? "–" : v < 1 ? "₹" + v.toFixed(2) : "₹" + v.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const time = (t) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "x-admin-key": KEY }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { showGate(); throw new Error("Admin key needed."); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "Failed");
+  return j;
+}
+function toast(msg, ok) { const t = $("toast"); t.textContent = msg; t.className = "toast" + (ok ? " ok" : ""); t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), 4200); }
+function showGate() { $("gate").style.display = "flex"; $("key").value = KEY || "practice"; $("key").focus(); }
+function saveKey() { KEY = $("key").value.trim(); localStorage.setItem("hcs-admin-key", KEY); $("gate").style.display = "none"; tick(); }
+$("key").addEventListener("keydown", (e) => e.key === "Enter" && saveKey());
+
+async function tick() {
+  try { data = await api("/admin/overview"); render(); $("hdot").className = "dot"; $("htext").textContent = `healthy · up ${Math.floor(data.uptimeS / 60)}m`; }
+  catch (e) { $("hdot").className = "dot bad"; $("htext").textContent = e.message; }
+}
+
+function render() {
+  const d = data, m = d.metrics;
+  $("env").textContent = (d.env || "production").toUpperCase() + (d.practice ? " · PRACTICE" : "");
+  $("env").className = "env" + (d.env === "staging" ? " staging" : "");
+  $("models").textContent = d.practice ? "practice mode · scripted AI, no key, no cost" : `models: ${d.models.primary} · backup ${d.models.backup} · small ${d.models.small}`;
+  const err = m.errorRate * 100, p95 = m.p95;
+  const T = [
+    ["Answers / min", m.perMinute, `${m.today} today`, ""],
+    ["Errors · 5 min", err.toFixed(err && err < 10 ? 1 : 0) + "%", `${m.failed} failed today`, err > 10 ? "red" : "green"],
+    ["Slowest 5% · p95", fmtMs(p95), `median ${fmtMs(m.p50)}`, p95 > 10000 ? "red" : ""],
+    ["First word", fmtMs(m.firstMs), "average, 15 min", ""],
+    ["Spend today", inr(m.spend.inr), d.practice ? "example prices" : `yesterday ${inr(m.spend.yesterdayInr)}`, d.metrics.alerts.active.some((a) => a.id === "spend") ? "red" : ""],
+    ["Cache hits", Math.round(m.cacheRate * 100) + "%", `${m.cached} saved answers`, "green"],
+    ["Fallbacks", m.fallbacks, "answered by backup", m.fallbacks ? "orange" : ""],
+    ["Blocked", m.blocked, "by guardrails", ""],
+  ];
+  $("tiles").innerHTML = T.map(([k, v, s, c]) => `<div class="tile ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+  chart(m.series);
+  const A = m.alerts;
+  $("alerts").innerHTML = A.active.length ? A.active.map((a) => `<div class="alert ${a.level}"><span style="font-size:18px">${a.level === "red" ? "🚨" : "⚠️"}</span><div><b>${esc(a.title)}</b><span>${esc(a.detail)} · since ${time(a.since)}</span></div></div>`).join("") : `<div class="quiet">✓ All quiet. Alerts fire on errors, slowness, spend spikes, open breakers and long queues.</div>`;
+  $("alog").innerHTML = A.log.slice(0, 5).map((l) => `<div class="log"><span class="t mono">${time(l.at)}</span><span>${l.state === "fired" ? "🔴" : "🟢"} ${esc(l.title)} · ${l.state}</span></div>`).join("");
+  $("prov").innerHTML = ["primary", "backup", "small"].map((k) => { const b = m.breakers[k]; return `<div class="pc"><div class="name">${k}</div><div class="model mono">${esc(d.models[k])}</div><div style="font-size:11.5px;color:var(--faint)">${k === "primary" ? "main model" : k === "backup" ? "step 4 of the ladder" : "easy questions"}</div><span class="state ${b.state}">${b.state === "closed" ? "● CLOSED" : b.state === "open" ? "✕ OPEN" : "◐ HALF-OPEN"}</span>${b.state === "open" ? `<div style="font-size:11.5px;color:var(--faint);margin-top:6px">retry in ${Math.ceil(b.retryInMs / 1000)} s</div>` : ""}</div>`; }).join("");
+  const q = m.queue; $("qtext").textContent = `${q.inFlight}/${q.max} in flight · ${q.waiting} waiting`; $("qbar").style.width = Math.min(100, (q.inFlight / q.max) * 100) + "%";
+  const ch = d.config.chaos;
+  $("drills").innerHTML = [["primaryDown", "Primary provider down", "every call fails with 503"], ["slowPrimary", "Primary is slow", "no first word before the timeout"], ["rateLimited", "Provider rate limit", "every call gets 429 too many requests"]]
+    .map(([k, t, s]) => `<div class="drill"><div class="l"><b>${t}</b><span>${s}</span></div><div class="sw danger ${ch[k] ? "on" : ""}" onclick="setCfg({chaos:{${k}:${!ch[k]}}})"></div></div>`).join("");
+  traces(d.traces);
+  config(d);
+  evals(d.evals);
+  feedback(d.feedback, d.golden);
+  const L = d.load;
+  $("load").innerHTML = L.users ? `<div class="row" style="justify-content:space-between"><b>${L.running ? "Running…" : "Finished"}</b><span class="mono" style="font-size:12px;color:var(--sub)">${L.done} ok · ${L.failed} failed · ${L.users} users${L.endedAt ? ` · ${((L.endedAt - L.startedAt) / 1000).toFixed(1)} s` : ""}</span></div><div class="gauge"><i style="width:${((L.done + L.failed) / L.users) * 100}%"></i></div>` : `<div class="quiet">Watch the queue, p95 and cache tiles while it runs.</div>`;
+  $("privacy").innerHTML = `Logs hold no message text. Personal details are masked before the AI. Chats are deleted after <b style="color:var(--ink)">${d.retentionDays} days</b>. Users can delete everything from the app.`;
+}
+
+function chart(series) {
+  const now = Date.now(), mins = [];
+  for (let i = 14; i >= 0; i--) { const t = Math.floor((now - i * 60000) / 60000) * 60000; const s = series.find((x) => Number(x.t) === t); mins.push({ t, n: s?.n ?? 0, f: s?.failed ?? 0 }); }
+  const max = Math.max(4, ...mins.map((x) => x.n)), W = 600, H = 150, bw = W / 15;
+  $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H + 18}">${mins.map((x, i) => { const h = (x.n / max) * H, hf = (x.f / max) * H; return `<rect x="${i * bw + 4}" y="${H - h}" width="${bw - 8}" height="${h}" rx="4" fill="url(#g)"/>${x.f ? `<rect x="${i * bw + 4}" y="${H - hf}" width="${bw - 8}" height="${hf}" rx="4" fill="#FF5C6C"/>` : ""}${x.n ? `<text x="${i * bw + bw / 2}" y="${H - h - 4}" fill="#A2A7B8" font-size="10" text-anchor="middle">${x.n}</text>` : ""}`; }).join("")}
+    <text x="0" y="${H + 14}" fill="#636A80" font-size="10">-15 min</text><text x="${W}" y="${H + 14}" fill="#636A80" font-size="10" text-anchor="end">now</text>
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF9A4D"/><stop offset="1" stop-color="#F2552E" stop-opacity=".55"/></linearGradient></defs></svg>`;
+}
+
+function traces(list) {
+  if (!selected && list[0]) selected = list[0].id;
+  $("traces").innerHTML = list.length ? list.map((t) => `<div class="tr ${t.id === selected ? "sel" : ""}" onclick="pick('${t.id}')"><span class="mono" style="color:var(--faint)">${time(t.at)}</span><span class="chip c-${t.result}">${t.result}</span><span class="mono" style="color:var(--sub)">${t.promptVersion || ""}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(t.provider || "–")} <span style="color:var(--faint)">· user ${t.user}</span></span><span class="mono" style="text-align:right">${fmtMs(t.totalMs)}</span></div>`).join("") : `<div class="quiet">Send a message from the app. Every answer shows up here.</div>`;
+  const t = list.find((x) => x.id === selected);
+  if (!t) return;
+  const total = Math.max(1, t.totalMs || 1);
+  $("wf").innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><b class="mono">${t.id}</b><span class="chip c-${t.result}">${t.result}</span></div>
+    <div style="font-size:12px;color:var(--sub);margin-bottom:8px">prompt ${t.promptVersion || "–"} · ${esc(t.model || "–")} · first word ${fmtMs(t.firstMs)} · ${t.tokens ? `${t.tokens.input}↑ ${t.tokens.output}↓ tokens` : "0 tokens"}${t.redacted ? ` · ${t.redacted} masked` : ""}</div>
+    ${t.spans.map((s) => `<div class="wf"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${s.name.startsWith("  ") ? "color:var(--sub);padding-left:10px" : "font-weight:650"}">${esc(s.name.trim())}</span><div class="bar"><i class="i-${s.status}" style="left:${(s.start / total) * 100}%;width:${Math.max(0.8, (s.ms / total) * 100)}%"></i></div><span class="mono" style="text-align:right;color:var(--sub)">${fmtMs(s.ms)}</span>${s.note ? `<div class="note">${esc(s.note)}</div>` : ""}</div>`).join("")}`;
+}
+function pick(id) { selected = id; traces(data.traces); }
+
+function config(d) {
+  const c = d.config, P = d.prompts;
+  const vbtn = (v) => `<button class="${c.promptVersion === v ? "on" : ""}" onclick="setCfg({promptVersion:'${v}'})">${v}</button>`;
+  const sw = (on, js) => `<div class="sw ${on ? "on" : ""}" onclick="${js}"></div>`;
+  $("cfg").innerHTML = `
+    <div class="f"><label>Prompt version<small>${esc(P[c.promptVersion])}</small></label><div class="seg">${Object.keys(P).map(vbtn).join("")}</div></div>
+    <div class="f"><label>Staged rollout<small>${c.rollout.version ? `${c.rollout.version} to ${c.rollout.percent}% of users` : "off"}</small></label><div class="row">
+      <select onchange="setCfg({rollout:{version:this.value||null,percent:${c.rollout.percent || 10}}})"><option value="">none</option>${Object.keys(P).filter((v) => v !== c.promptVersion).map((v) => `<option ${c.rollout.version === v ? "selected" : ""}>${v}</option>`).join("")}</select>
+      <input type="range" min="0" max="100" step="5" value="${c.rollout.percent}" onchange="setCfg({rollout:{percent:Number(this.value)}})" ${c.rollout.version ? "" : "disabled"}><span class="mono">${c.rollout.percent}%</span></div></div>
+    <div class="f"><label>Model routing<small>easy questions → small model</small></label>${sw(c.routing, `setCfg({routing:${!c.routing}})`)}</div>
+    <div class="f"><label>Max tokens<small>longest answer allowed</small></label><input type="number" min="20" max="4000" step="20" value="${c.maxTokens}" style="width:90px" onchange="setCfg({maxTokens:Number(this.value)})"></div>
+    <div class="f"><label>Kill switches<small>turn one feature off, not the whole app</small></label><div style="display:grid;gap:8px">${[["studyPlan", "Study plan"], ["travel", "Travel"], ["explain", "Explain"]].map(([k, l]) => `<div class="row" style="justify-content:flex-end"><span>${l}</span>${sw(c.features[k], `setCfg({features:{${k}:${!c.features[k]}}})`)}</div>`).join("")}</div></div>
+    <div class="f"><label>Banner on every phone</label><input type="text" maxlength="140" placeholder="e.g. Maintenance at 2 AM" value="${esc(c.banner || "")}" style="width:220px" onchange="setCfg({banner:this.value.trim()||null})"></div>`;
+}
+async function setCfg(patch) { try { await api("/admin/config", patch); toast("Saved · every phone gets it on the next message", true); tick(); } catch (e) { toast(e.message); } }
+
+function evals(E) {
+  const vs = Object.keys(E);
+  $("score").innerHTML = vs.map((v) => { const e = E[v], has = e.total != null, ok = has && e.passed === e.total; return `<div class="sc ${has ? (ok ? "pass" : "fail") : ""}"><div class="row" style="justify-content:space-between"><b>${v}</b><button onclick="runEval('${v}')">Run exam</button></div><div class="big">${has ? `${e.passed}/${e.total}` : "–"}</div><div class="lbl">${esc(e.label)}</div>${has && !ok ? `<span class="stamp">✕ LIVE NAHI JAAYEGA</span>` : ""}</div>`; }).join("");
+  const v = evalPick && E[evalPick]?.details ? evalPick : vs.find((x) => E[x].details && E[x].passed < E[x].total) || vs.find((x) => E[x].details);
+  $("qs").innerHTML = v ? `<div style="font-size:12px;color:var(--sub);margin-bottom:4px">Answers from <b>${v}</b></div>` + E[v].details.map((q) => `<div class="q"><span>${q.pass ? "✅" : "❌"}</span><div>${esc(q.q)}<div class="why">${esc(q.why)}</div>${q.fails.length ? `<div class="bad">${esc(q.fails.join(" · "))}</div>` : ""}</div></div>`).join("") : `<div class="quiet">Run the exam for each prompt version. v3 looks fine in a quick demo… run it and see.</div>`;
+}
+async function runEval(v) { evalPick = v; toast(`Running the exam for ${v}…`, true); try { const r = await api("/admin/evals", { version: v }); toast(`${v}: ${r.passed}/${r.total}`, r.passed === r.total); tick(); } catch (e) { toast(e.message); } }
+
+function feedback(F, G) {
+  $("fb").innerHTML = (F.length ? F.map((f) => `<div class="fb"><span style="font-size:18px">${f.rating > 0 ? "👍" : "👎"}</span><div>${esc(f.question)}<div class="meta">prompt ${f.prompt_version || "–"} · ${esc(f.model || "")} · ${time(f.created_at)}</div></div>${f.rating < 0 ? (f.in_golden ? `<span class="chip c-ok">in golden set</span>` : `<button onclick="toGolden(${f.id})">+ Golden set</button>`) : ""}</div>`).join("") : `<div class="quiet">Tap 👍 or 👎 under an answer in the app.</div>`)
+    + (G.length ? `<div style="margin-top:10px;font-size:12px;color:var(--sub)">Golden set · ${6 + G.length} questions (6 fixed + ${G.length} from users)</div>` : "");
+}
+async function toGolden(id) { try { await api("/admin/golden", { feedbackId: id }); toast("Added. Every future prompt must pass this question.", true); tick(); } catch (e) { toast(e.message); } }
+async function loadTest(n) { try { await api("/admin/loadtest", { users: n }); toast(`${n} pretend users are asking now…`, true); tick(); } catch (e) { toast(e.message); } }
+async function resetDemo() { try { await api("/admin/reset", {}); selected = null; toast("Demo reset: drills off, breakers closed, traces cleared", true); tick(); } catch (e) { toast(e.message); } }
+
+if (!KEY) showGate(); else tick();
+setInterval(() => KEY && $("gate").style.display !== "flex" && tick(), 1500);
+</script>
+</body>
+</html>

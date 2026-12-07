@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "HCS Assistant",
+    "slug": "ai-assistant-production",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/hcs-logo.png",
+    "scheme": "aiassistant",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "bundleIdentifier": "com.hariharcodestudio.assistant.production",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
+    },
+    "android": {
+      "package": "com.hariharcodestudio.assistant.production",
+      "adaptiveIcon": {
+        "backgroundColor": "#0A0E11",
+        "foregroundImage": "./assets/images/hcs-logo.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0A0E11",
+          "image": "./assets/images/hcs-logo.png",
+          "imageWidth": 160
+        }
+      ],
+      "expo-sqlite",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
