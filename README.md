@@ -31,6 +31,7 @@ This repository contains practical AI experiments built with modern mobile and b
 - **Experiment 07** — Agentic Workflows
 - **Experiment 08** — Mobile AI Architecture
 - **Experiment 09** — Production AI
+- **Voice Mentor** — Live voice AI you can interrupt, with LiveKit and OpenAI Realtime: [`ai/voice-mentor/`](ai/voice-mentor/README.md)
 
 ## 📴 Offline-First Series
 

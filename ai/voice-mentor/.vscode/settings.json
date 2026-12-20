@@ -1,0 +1,4 @@
+{
+  "search.exclude": { "app/ios": true, "app/android": true },
+  "files.watcherExclude": { "**/app/ios/**": true, "**/app/android/**": true }
+}
