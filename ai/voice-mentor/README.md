@@ -1,29 +1,233 @@
-# Voice Mentor
+# 🎙 Voice Mentor
 
-A live phone call with an AI coding mentor, inside a React Native app. It talks in Hinglish, stops the moment you interrupt it, and can look at a photo of your code.
+### Live Voice AI with LiveKit: an AI you can interrupt
 
+![React Native](https://img.shields.io/badge/React_Native-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Expo](https://img.shields.io/badge/Expo-000020?style=for-the-badge&logo=expo&logoColor=white)
+![LiveKit](https://img.shields.io/badge/LiveKit-1F35FF?style=for-the-badge&logo=livekit&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![OpenAI](https://img.shields.io/badge/OpenAI-412991?style=for-the-badge&logo=openai&logoColor=white)
+
+Most voice bots work like a walkie talkie: you speak, you wait, it speaks, and you cannot stop it. Voice Mentor works like a **phone call**.
+
+You call an AI coding mentor from a React Native app and talk in Hinglish. Say *"ruko"* in the middle of its answer and it **stops and listens**. Tap **Dekho**, send a photo of your code, and it tells you the mistake. LiveKit carries the voices, OpenAI Realtime does the thinking and speaking, and your API key never leaves the server.
+
+```text
+YOU       Bhai, useState kya hota hai?
+MENTOR    Dekho, useState component ki memory hai. Jab bhi value badalti hai, React...
+YOU       Ruko ruko, sirf ek example do.          → the voice stops, the screen says "Ruk gaya"
+MENTOR    Ek counter socho...
+YOU       (taps Dekho and sends a photo of the code)
+MENTOR    useEffect me dependency array missing hai...
 ```
-iPhone app  <-- LiveKit room (audio both ways) -->  Node agent  <-->  OpenAI Realtime
-    |                                                                (listens, thinks, speaks)
-    '-- POST /token -->  Node token server
+
+---
+
+## 📑 Table of Contents
+
+- [Core Concept](#-core-concept)
+- [Architecture](#-architecture)
+- [How We Used LiveKit](#-how-we-used-livekit)
+- [How It Works, Step by Step](#-how-it-works-step-by-step)
+- [The Code](#-the-code)
+- [Project Structure](#-project-structure)
+- [Setup](#-setup)
+- [Run on a Real iPhone](#-run-on-a-real-iphone)
+- [Practice Mode](#-practice-mode-no-key-no-cost)
+- [Commands](#-commands)
+- [Find Errors in VS Code](#-find-errors-in-vs-code)
+- [Troubleshooting](#-troubleshooting)
+- [Cost and Security](#-cost-and-security)
+- [What We Learned](#-what-we-learned)
+- [About Harihar Code Studio](#-about-harihar-code-studio)
+
+---
+
+## 💡 Core Concept
+
+> **LiveKit is the phone line. OpenAI is the brain. LiveKit has no AI in it.**
+
+| | Normal voice bot | Voice Mentor |
+| --- | --- | --- |
+| Works like | a walkie talkie | a phone call |
+| Audio | record, upload, wait, play | flows both ways all the time |
+| While the AI speaks | your mic is ignored | your mic stays open |
+| You say "ruko" | it keeps talking | it stops and answers the new request |
+
+---
+
+## 🏗 Architecture
+
+```text
+📱 iPhone app (Expo)  ◀──  LiveKit room  ──▶  🖥 Node agent  ◀──▶  🤖 OpenAI Realtime
+   your mic + speaker      audio both ways      joins the call       listens, thinks, speaks
+   captions, Dekho                              passes the audio
+        │
+        └── POST /token ──▶  🔑 Node token server  (a pass that expires in ten minutes)
 ```
 
-- **LiveKit** is the phone line. It has no AI in it.
-- **OpenAI Realtime** is the brain and the voice.
-- **The Node server** gives the app a token that expires in ten minutes, and connects the room to OpenAI. No API key is ever in the app.
+`npm run dev` starts three programs: the LiveKit server, the token server and the agent.
 
-## Where to look in the code
+---
 
-| Part | File |
-|---|---|
-| Token for the app | `server/src/token.ts` |
-| Agent that joins the call | `server/src/agent.ts` |
-| Mentor prompt | `server/src/prompt.ts` |
-| Interruption setting (VAD low / medium / high) | `server/src/sensitivity.ts` |
-| Joining the room, captions, mute | `app/src/useCall.ts` |
-| Dekho button | `app/src/ui/CodeCamera.tsx` |
+## 📞 How We Used LiveKit
 
-## Setup
+The words you need first:
+
+| LiveKit word | Simple meaning | In this app |
+| --- | --- | --- |
+| **Room** | the call itself | a new one for every call, named `call-<random id>` |
+| **Participant** | someone in the call | your phone and the AI agent |
+| **Track** | one stream of audio | your mic, and the mentor's voice |
+| **Token** | the pass to enter one room | made by our server with the LiveKit secret |
+| **Agent** | a program that joins the room like a person | `server/src/agent.ts` |
+
+Every LiveKit feature we used, and why:
+
+| Feature | What we use it for | Where |
+| --- | --- | --- |
+| `AccessToken` | lets one phone into one room | `server/src/token.ts` |
+| `RoomAgentDispatch` | the token also asks our agent to join that room | `server/src/token.ts` |
+| `registerGlobals()` | sets up WebRTC and the iPhone's audio before anything else | `app/index.ts` |
+| `room.connect()`, `setMicrophoneEnabled()` | join the call, open the mic, mute | `app/src/useCall.ts` |
+| `voice.AgentSession` | connects the room's audio to OpenAI Realtime | `server/src/agent.ts` |
+| Agent state attribute | shows *listening*, *thinking* or *speaking* on screen | `app/src/useCall.ts` |
+| Text stream | live captions | `app/src/useCall.ts` |
+| Data message (`cut`) | tells the app that your voice stopped the mentor | `agent.ts` → `useCall.ts` |
+| RPC (`set_sensitivity`) | changes Low / Medium / High during the call | `useCall.ts` → `agent.ts` |
+| Byte stream (`code-photo`) | sends the Dekho photo to the agent | `useCall.ts` → `agent.ts` |
+
+The packages:
+
+| Folder | Package | Job |
+| --- | --- | --- |
+| `app` | `livekit-client` | rooms, tracks, RPC and streams |
+| `app` | `@livekit/react-native` | makes the client work in React Native |
+| `app` | `@livekit/react-native-webrtc` | the native WebRTC audio |
+| `app` | `@livekit/react-native-expo-plugin` | sets up the native project for Expo |
+| `server` | `livekit-server-sdk` | creates tokens |
+| `server` | `@livekit/agents` | runs the agent and the voice session |
+| `server` | `@livekit/agents-plugin-openai` | connects the agent to OpenAI Realtime |
+| `server` | `@livekit/rtc-node` | WebRTC for Node |
+
+> [!NOTE]
+> LiveKit is open source. Here it runs on your own laptop, so you need no LiveKit account.
+
+---
+
+## 🔄 How It Works, Step by Step
+
+```mermaid
+sequenceDiagram
+    participant App as 📱 App
+    participant Srv as 🔑 Token server
+    participant LK as 📞 LiveKit room
+    participant Ag as 🖥 Agent
+    participant AI as 🤖 OpenAI Realtime
+
+    App->>Srv: POST /token
+    Srv-->>App: url, room, token
+    App->>LK: connect and open the mic
+    LK->>Ag: a phone is waiting, join this room
+    Ag->>AI: open a realtime session with the mentor prompt
+    AI-->>App: greeting (audio through the agent and LiveKit)
+    App->>AI: your voice (the same way back)
+    AI-->>App: answer and captions
+    Note over App,AI: You say "ruko" while the mentor is speaking
+    AI-->>Ag: speech started
+    Ag->>Ag: stop playing the old answer
+    Ag-->>App: "cut" message, red screen and vibration
+    AI-->>App: a new, short answer
+```
+
+1. **Tap "Call karo".** The app asks our server for a token. The token opens one room and expires in ten minutes.
+2. **Join the room.** The app connects to LiveKit and opens the mic. The same token calls the agent into the room.
+3. **The mentor answers.** The agent opens an OpenAI Realtime session with the prompt in `prompt.ts` and greets you.
+4. **You talk.** Audio goes in and comes out as a stream. There is no record button.
+5. **You interrupt.** OpenAI's voice activity detection (VAD) hears you. The agent stops the old answer and sends the `cut` message.
+6. **Choose the sensitivity.** Low, Medium or High changes how sure the VAD must be before it stops the mentor.
+7. **Tap Dekho.** The app takes one photo, makes it smaller and sends it. The agent adds it as the newest message and asks for the mistake. It never sends live video.
+8. **Hang up.** The app shows the call time, how often you interrupted, the photos sent and the mentor's last answer.
+
+---
+
+## 🧩 The Code
+
+**1. The token calls the agent into the room** (`server/src/token.ts`)
+
+```ts
+token.addGrant({ room, roomJoin: true, canPublish: true, canSubscribe: true, canPublishData: true });
+token.roomConfig = new RoomConfiguration({
+  maxParticipants: 2,
+  emptyTimeout: 30,
+  agents: [new RoomAgentDispatch({ agentName: AGENT_NAME })],
+});
+```
+
+**2. The app joins the call** (`app/src/useCall.ts`, shortened)
+
+```ts
+const { url, token } = await getToken();
+await room.connect(url, token);
+await room.localParticipant.setMicrophoneEnabled(true);
+```
+
+**3. The agent connects the room to OpenAI** (`server/src/agent.ts`, shortened)
+
+```ts
+const session = new voice.AgentSession({
+  llm: model, // OpenAI Realtime
+  turnHandling: { turnDetection: "realtime_llm" }, // OpenAI decides when you start and stop talking
+});
+await session.start({ agent: mentor, room: ctx.room });
+```
+
+**4. The setting that makes interruption work** (`server/src/sensitivity.ts`)
+
+```ts
+const THRESHOLD: Record<Sensitivity, number> = { low: 0.95, medium: 0.6, high: 0.2 };
+```
+
+| Level | What interrupts the mentor |
+| --- | --- |
+| Low | only a loud, clear voice. "Ruko" is often missed |
+| **Medium** (default) | a normal voice, but not a fan |
+| High | almost any sound, even a fan |
+
+---
+
+## 🗂 Project Structure
+
+```text
+voice-mentor/
+├── README.md                ← this file
+├── .vscode/                 ← tasks and debug settings
+├── server/
+│   ├── .env.example         ← copy to .env and add your key
+│   ├── src/
+│   │   ├── app.ts           ← /token and /health
+│   │   ├── token.ts         ← the pass for one call
+│   │   ├── agent.ts         ← the AI that joins the call
+│   │   ├── prompt.ts        ← how the mentor talks
+│   │   ├── sensitivity.ts   ← Low / Medium / High
+│   │   └── recording.ts     ← optional call recordings
+│   ├── scripts/             ← local LiveKit, practice AI, automatic test call
+│   └── test/
+└── app/
+    ├── index.ts             ← LiveKit starts here
+    ├── src/
+    │   ├── App.tsx          ← the screens
+    │   ├── useCall.ts       ← the whole call: room, captions, mute, photo
+    │   ├── api.ts           ← asks the server for a token
+    │   └── ui/              ← line, camera, sensitivity, summary
+    ├── modules/call-haptics ← vibration during a call (iOS)
+    └── patches/             ← applied by npm install
+```
+
+---
+
+## ⚙ Setup
 
 ### 1. What you need
 
@@ -78,11 +282,9 @@ npm install      # also applies the patch in patches/
 
 The app finds your laptop by itself. Only if it cannot, copy `app/.env.example` to `app/.env` and set `EXPO_PUBLIC_SERVER_URL` to your laptop's address.
 
-### 5. Keep your keys safe
+---
 
-`.env` files are ignored by git. Never put a key in the app, in `.env.example` or in a commit. If a key ever leaks, delete it on the OpenAI website and create a new one.
-
-## Run on a real iPhone
+## 📱 Run on a Real iPhone
 
 1. Connect the iPhone with a cable, unlock it and tap **Trust**. Turn on **Settings > Privacy & Security > Developer Mode**.
 2. Put the iPhone and the laptop on the same Wi-Fi.
@@ -107,13 +309,17 @@ Next time, run only the server and `npm start` in `app`, then open the app on th
 
 Expo Go does not work, because LiveKit has native code.
 
-## Practice mode (no key, no cost)
+---
+
+## 🧪 Practice Mode (no key, no cost)
 
 `cd server && npm run practice` replaces OpenAI with a small stand-in that speaks with your Mac's voice. It does not understand you, but the call, the interruption and the photo all work.
 
 With the server running, `npm run test:call` makes an automatic call and checks the greeting, interruption, sensitivity and photo.
 
-## Commands
+---
+
+## ⌨ Commands
 
 | Folder | Command | What it does |
 |---|---|---|
@@ -127,7 +333,9 @@ With the server running, `npm run test:call` makes an automatic call and checks 
 
 Check that the token server is up: `curl http://localhost:3010/health`
 
-## Find errors in VS Code
+---
+
+## 🐞 Find Errors in VS Code
 
 Open this folder (`voice-mentor`) in VS Code and install the recommended **Expo Tools** extension.
 
@@ -135,7 +343,9 @@ Open this folder (`voice-mentor`) in VS Code and install the recommended **Expo 
 - **Terminal > Run Task** starts the server, Metro or the iPhone build.
 - **Run and Debug** attaches to the app, or runs the agent or token server with breakpoints. Stop that part of `npm run dev` first.
 
-## If something goes wrong
+---
+
+## 🛠 Troubleshooting
 
 | What you see | Fix |
 |---|---|
@@ -149,8 +359,31 @@ Open this folder (`voice-mentor`) in VS Code and install the recommended **Expo 
 | The mentor interrupts itself | Use earphones or choose **Low**. Do not test echo on a simulator. |
 | It stops for every small noise | Choose **Low** or **Medium**. |
 
-## Cost
+---
 
-OpenAI charges for realtime audio. Every call hangs up after 10 minutes (`MAX_CALL_MINUTES`), so a forgotten call cannot run all night. Check the current price at https://openai.com/api/pricing before a long test.
+## 🔐 Cost and Security
 
-This server has no login, so keep it on your own Wi-Fi. Add authentication to `/token` before you put it on the internet.
+- **Cost.** OpenAI charges for realtime audio. Every call hangs up after 10 minutes (`MAX_CALL_MINUTES`), so a forgotten call cannot run all night. Check the [current price](https://openai.com/api/pricing) before a long test.
+- **Keys.** `.env` files are ignored by git. Never put a key in the app, in `.env.example` or in a commit. If a key ever leaks, delete it on the OpenAI website and create a new one.
+- **Login.** This server has none, so keep it on your own Wi-Fi. Add authentication to `/token` before you put it on the internet.
+
+---
+
+## 🎯 What We Learned
+
+- Interruption needs audio flowing **both ways at the same time**. A record and play app cannot do it.
+- LiveKit moves the audio and OpenAI understands it. Keep the two jobs separate in your head and in your code.
+- One number, the VAD threshold, decides whether the app feels like a phone call or a walkie talkie.
+- The app needs only a short-lived token. The OpenAI key and the LiveKit secret stay on the server.
+- One photo when you ask is faster and cheaper than a live video stream.
+- A prompt for voice must ask for **short** answers. Nobody wants to listen to a long paragraph.
+
+---
+
+## 🎓 About Harihar Code Studio
+
+**[Harihar Code Studio](https://www.youtube.com/@hariharcodestudio)** focuses on practical software engineering tutorials covering:
+
+`React Native` · `Mobile Engineering` · `Artificial Intelligence` · `LLM Integrations` · `AI Architecture` · `Developer Tools` · `Production Engineering`
+
+The goal is to understand not only **how** to implement a feature, but also the **architecture and engineering decisions** behind it.
