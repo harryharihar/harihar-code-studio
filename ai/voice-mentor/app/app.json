@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Voice Mentor",
+    "slug": "voice-mentor",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/hcs-logo.png",
+    "scheme": "voicementor",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#1F35FF",
+    "ios": {
+      "bundleIdentifier": "com.hariharcodestudio.voicementor",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Voice Mentor needs the microphone so you can talk to your mentor.",
+        "NSCameraUsageDescription": "Voice Mentor uses the camera only when you tap Dekho, to look at your code.",
+        "NSLocalNetworkUsageDescription": "Voice Mentor connects to the server running on your laptop.",
+        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
+        "UIBackgroundModes": ["audio"],
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.hariharcodestudio.voicementor",
+      "adaptiveIcon": {
+        "backgroundColor": "#1F35FF",
+        "foregroundImage": "./assets/images/hcs-logo.png"
+      }
+    },
+    "plugins": [
+      ["@livekit/react-native-expo-plugin", { "android": { "audioType": "communication" } }],
+      ["expo-camera", {
+        "cameraPermission": "Voice Mentor uses the camera only when you tap Dekho, to look at your code.",
+        "microphonePermission": "Voice Mentor needs the microphone so you can talk to your mentor.",
+        "recordAudioAndroid": true
+      }],
+      ["expo-splash-screen", {
+        "backgroundColor": "#1F35FF",
+        "image": "./assets/images/hcs-logo.png",
+        "imageWidth": 160
+      }]
+    ]
+  }
+}

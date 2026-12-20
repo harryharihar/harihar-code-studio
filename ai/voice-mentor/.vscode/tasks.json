@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Server (real AI)", "type": "shell", "command": "npm run dev", "options": { "cwd": "${workspaceFolder}/server" }, "isBackground": true, "problemMatcher": [] },
+    { "label": "Server (practice, no key)", "type": "shell", "command": "npm run practice", "options": { "cwd": "${workspaceFolder}/server" }, "isBackground": true, "problemMatcher": [] },
+    { "label": "App: install on iPhone", "type": "shell", "command": "npm run ios:phone", "options": { "cwd": "${workspaceFolder}/app" }, "problemMatcher": [] },
+    { "label": "App: start Metro", "type": "shell", "command": "npm start", "options": { "cwd": "${workspaceFolder}/app" }, "isBackground": true, "problemMatcher": [] },
+    { "label": "Find type errors: app", "type": "shell", "command": "npm run typecheck", "options": { "cwd": "${workspaceFolder}/app" }, "problemMatcher": { "base": "$tsc", "fileLocation": ["relative", "${workspaceFolder}/app"] } },
+    { "label": "Find type errors: server", "type": "shell", "command": "npm run typecheck", "options": { "cwd": "${workspaceFolder}/server" }, "problemMatcher": { "base": "$tsc", "fileLocation": ["relative", "${workspaceFolder}/server"] } },
+    { "label": "Find all type errors", "dependsOn": ["Find type errors: app", "Find type errors: server"], "group": { "kind": "build", "isDefault": true }, "problemMatcher": [] }
+  ]
+}
