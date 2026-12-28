@@ -1,0 +1,13 @@
+# Secrets and local data: never commit
+.env
+.env.*
+!.env.example
+.data/
+.data-*/
+node_modules/
+dist/
+.expo/
+ios/
+android/
+*.log
+.DS_Store
