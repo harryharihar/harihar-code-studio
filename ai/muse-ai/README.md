@@ -42,6 +42,7 @@ FORCED SHIP ship request sent anyway   → shop refuses: "Ship refused: payment 
 - [Project Structure](#-project-structure)
 - [Setup](#-setup)
 - [Run Everything](#-run-everything)
+- [Where the Muse API Key Comes From](#-where-the-muse-api-key-comes-from)
 - [Connect Your App to Muse](#-connect-your-app-to-muse)
 - [Try the Tests from the Video](#-try-the-tests-from-the-video)
 - [API](#-api)
@@ -242,7 +243,7 @@ Fill it in:
 | `RAZORPAY_KEY_ID` | Razorpay Dashboard (Test Mode) → Account & Settings → API keys. Starts with `rzp_test_` |
 | `RAZORPAY_KEY_SECRET` | same place. **Server only.** Never in the app, website or GitHub |
 | `RAZORPAY_WEBHOOK_SECRET` | any long random text. Type the same text in Razorpay → Webhooks → Secret |
-| `MUSE_API_KEY` | make one: `openssl rand -hex 24`. This is Muse's key, **not** a Razorpay key |
+| `MUSE_API_KEY` | **you make it yourself:** `openssl rand -hex 24` ([full flow](#-where-the-muse-api-key-comes-from)). Not from Muse, and **not** a Razorpay key |
 | `PORT` | `3020` |
 | `DATABASE_URL` | leave empty; data is kept in `server/.data/` (nothing to install) |
 
@@ -276,6 +277,82 @@ Check the link: open `https://<your-ngrok-link>/openapi.json`. You should see th
 
 ---
 
+## 🔑 Where the Muse API Key Comes From
+
+> **You don't get this key from Muse. You make it yourself, and you give it to Muse.**
+
+`MUSE_API_KEY` is **your shop's** password for the Muse door (`/api/agent/*`). Muse has no developer dashboard and no "API key" page for this. Your server is the one that checks the key, so your server's owner (you) creates it.
+
+Think of it as a spare key you cut for a new helper: you make the key, you keep a copy in your lock (`.env`), and you hand the other copy to the helper (Muse).
+
+### The complete flow
+
+```text
+ 1. MAKE      a long random secret on your computer
+ 2. SAVE      it in server/.env as MUSE_API_KEY=…
+ 3. RESTART   the server → it now accepts that key (and nothing else) on /api/agent/*
+ 4. SHARE     the link <ngrok>/openapi.json with Muse in a chat
+ 5. PASTE     the key into the secure page Muse opens (Muse stores it for you)
+ 6. USE       Muse sends it on every call as the header  X-API-Key: <key>
+ 7. CHECK     the server compares it in constant time → 401 if wrong, 503 if empty
+ 8. CONTROL   the dashboard's Muse access (Off / View only / View + drafts) still decides what Muse may do
+ 9. ROTATE    if the key ever leaks: make a new one, update .env, restart, paste the new one in Muse
+```
+
+### Step 1 — Make the key
+
+Use any one of these. Each gives 48 random hex characters:
+
+```bash
+openssl rand -hex 24
+```
+
+```bash
+node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+```
+
+### Step 2 — Save it in `server/.env`
+
+```bash
+MUSE_API_KEY=<paste the 48 characters here>
+```
+
+Restart `npm run dev`. To check that the door is set up (this shows only the shop info, never the key):
+
+```bash
+curl -H "X-API-Key: <your key>" http://localhost:3020/api/agent/store
+```
+
+### Step 5 — Give it to Muse safely
+
+When you connect the app in a Muse chat, Muse opens a **secure page** for the key. Paste it **only there**:
+
+- ❌ not in the chat message
+- ❌ not in a screenshot or on camera
+- ❌ not in GitHub (`.env` is in `.gitignore`)
+
+Tip: copy it from the terminal straight into the clipboard so it never shows on screen:
+
+```bash
+grep '^MUSE_API_KEY=' server/.env | cut -d= -f2- | tr -d '\n' | pbcopy   # macOS
+# …paste it into Muse's secure page, then clear the clipboard:
+pbcopy < /dev/null
+```
+
+### Rules for this key
+
+| Do | Don't |
+| --- | --- |
+| Make it long and random (24+ bytes) | use a word, your name or the Razorpay secret |
+| Keep it only in `server/.env` and Muse's secure page | put it in the app, the website or a chat |
+| Make a new one if it ever leaks | reuse it for another app or agent |
+| Turn Muse access **Off** when you're not testing | leave "View + drafts" on all the time |
+
+> [!NOTE]
+> This key is **not** a Razorpay key. Even with it, Muse can never see `RAZORPAY_KEY_SECRET`, change a price, approve a coupon or mark an order as paid.
+
+---
+
 ## 🔗 Connect Your App to Muse
 
 1. In the seller dashboard, set **Muse access** to **View only** (start small).
@@ -283,7 +360,7 @@ Check the link: open `https://<your-ngrok-link>/openapi.json`. You should see th
 
    > Meri shop app connect karni hai. Uska API yahan hai: `https://<your-ngrok-link>/openapi.json`. Key "X-API-Key" header mein jaati hai.
 
-3. Muse shows a **secure page** for the key. Paste your `MUSE_API_KEY` **there**, not in the chat.
+3. Muse shows a **secure page** for the key. Paste your `MUSE_API_KEY` **there**, not in the chat. (Don't have one yet? See [Where the Muse API Key Comes From](#-where-the-muse-api-key-comes-from).)
 4. Muse checks the connection (it calls `/api/agent/store`) and tells you the shop name and its access level.
 5. Ask something: *"Aaj ke orders dekho, kuch badalna mat."*
 6. When you want Muse to draft things, switch the dashboard to **View + drafts**. Switch it back to **Off** when you're done.
