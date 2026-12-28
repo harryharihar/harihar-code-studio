@@ -33,6 +33,7 @@ FORCED SHIP ship request sent anyway   → shop refuses: "Ship refused: payment 
 
 ## 📑 Table of Contents
 
+- [Quick Start (from the video's pinned comment)](#-quick-start-from-the-videos-pinned-comment)
 - [The Five Rules](#-the-five-rules)
 - [How Muse Connectors Work](#-how-muse-connectors-work)
 - [Architecture](#-architecture)
@@ -49,6 +50,32 @@ FORCED SHIP ship request sent anyway   → shop refuses: "Ship refused: payment 
 - [Security Checklist](#-security-checklist)
 - [What We Learned](#-what-we-learned)
 - [About Harihar Code Studio](#-about-harihar-code-studio)
+
+---
+
+## 📌 Quick Start (from the video's pinned comment)
+
+The same steps as the pinned comment under the YouTube video:
+
+```text
+📌 Apni app ko Muse AI se kaise jodein (jaise maine Harihar Store joda)
+
+1. Repo clone karo → ai/muse-ai/server aur web mein `npm install`
+2. server/.env.example ko .env mein copy karo: Razorpay TEST keys + MUSE_API_KEY (`openssl rand -hex 24`).
+   Ye file kabhi GitHub par mat daalna
+3. `npm run dev` (server :3020) + web mein `npm run dev` (dashboard: localhost:5173/#/seller)
+4. `ngrok http 3020` → public link
+5. Muse chat mein bolo: "Meri shop app connect karni hai, API yahan hai: <link>/openapi.json,
+   key X-API-Key header mein." Muse secure page dega → key wahi paste karo (chat mein kabhi nahi)
+6. Dashboard mein Muse access: Off / View only / View + drafts. Shuru View only se karo.
+
+Safety jo video mein dikhi:
+✅ Price hamesha shop ki list se, AI ka bheja price ignore
+✅ Coupon pehle DRAFT, owner approve kare tabhi chalu (max 20%)
+✅ Ship tabhi jab Razorpay payment verify kare, screenshot se kuch nahi
+```
+
+The full details are in [Setup](#-setup), [Run Everything](#-run-everything) and [Connect Your App to Muse](#-connect-your-app-to-muse).
 
 ---
 
