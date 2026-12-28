@@ -50,6 +50,7 @@ The goal of this series is to explore how modern AI capabilities can be designed
 | 08 | Mobile AI Architecture — [Offline-First AI Assistant](experiment-08/README.md) | Completed |
 | 09 | Production AI Engineering — [Production-Ready AI Assistant](experiment-09/README.md) | Completed |
 | — | Live Voice AI — [Voice Mentor (LiveKit + OpenAI Realtime)](voice-mentor/README.md) | Completed |
+| — | AI Agent with your own app — [Muse AI × Harihar Store (connectors, access levels, server rules)](muse-ai/README.md) | Completed |
 
 
 ## About

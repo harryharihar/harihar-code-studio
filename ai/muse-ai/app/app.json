@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Harihar Store",
+    "slug": "harihar-store",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.hariharcodestudio.store",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Harihar Store connects to the server running on your laptop.",
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.hariharcodestudio.store"
+    }
+  }
+}
